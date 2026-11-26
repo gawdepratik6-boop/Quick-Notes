@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Quick Note App</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e1e;
+            color: #ffffff;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .login-box {
+            background-color: #2d2d2d;
+            border: 1px solid #444;
+            border-radius: 8px;
+            width: 340px;
+            padding: 25px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        h2 {
+            text-align: center;
+            margin-top: 0;
+            margin-bottom: 8px;
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 13px;
+            color: #aaa;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        input[type="text"],
+        input[type="password"] {
+            width: 100%;
+            padding: 9px;
+            box-sizing: border-box;
+            background-color: #1e1e1e;
+            color: #ffffff;
+            border: 1px solid #555;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        input[type="text"]:focus,
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 15px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            background-color: #0056b3;
+        }
+
+        .btn:disabled {
+            background-color: #555;
+            cursor: not-allowed;
+        }
+
+        .message {
+            padding: 10px;
+            border-radius: 4px;
+            font-size: 13px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .message-error {
+            background-color: #5c1d1d;
+            border: 1px solid #8b2525;
+            color: #ff9999;
+        }
+
+        .message-success {
+            background-color: #1d4d25;
+            border: 1px solid #287a38;
+            color: #a3e6b1;
+        }
+
+        .lockout-box {
+            background-color: #573e0c;
+            border: 1px solid #855f13;
+            color: #ffd27a;
+            padding: 12px;
+            border-radius: 4px;
+            text-align: center;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .timer {
+            font-size: 20px;
+            font-weight: bold;
+            margin-top: 5px;
+            color: #ffc107;
+        }
+
+        .footer-link {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 13px;
+            color: #aaa;
+        }
+
+        .footer-link a {
+            color: #3399ff;
+            text-decoration: none;
+        }
+
+        .footer-link a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-box">
+        <h2>Quick Notes</h2>
+        <div class="subtitle">Please login to continue</div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    {% if category != 'lockout' %}
+                        <div class="message message-{{ category }}">{{ message }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% if remaining_lockout and remaining_lockout > 0 %}
+            <div class="lockout-box" id="lockoutBox">
+                Incorrect password! Please wait:
+                <div class="timer" id="countdown">{{ remaining_lockout }}s</div>
+            </div>
+        {% endif %}
+
+        <form action="/login" method="POST">
+            <div class="form-group">
+                <label for="username">Username:</label>
+                <input type="text" id="username" name="username" value="{{ username if username else '' }}" placeholder="Enter username" required>
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password:</label>
+                <input type="password" id="password" name="password" placeholder="Enter password" required>
+            </div>
+
+            <button type="submit" class="btn" id="loginBtn">Login</button>
+        </form>
+
+        <div class="footer-link">
+            New user? <a href="/register">Register here</a>
+        </div>
+    </div>
+
+    <script>
+        let secondsLeft = parseInt("{{ remaining_lockout or 0 }}", 10);
+        const loginBtn = document.getElementById("loginBtn");
+        const countdown = document.getElementById("countdown");
+        const lockoutBox = document.getElementById("lockoutBox");
+
+        if (secondsLeft > 0) {
+            loginBtn.disabled = true;
+
+            const timerInterval = setInterval(function() {
+                secondsLeft--;
+                if (countdown) {
+                    countdown.innerText = secondsLeft + "s";
+                }
+
+                if (secondsLeft <= 0) {
+                    clearInterval(timerInterval);
+                    loginBtn.disabled = false;
+                    if (lockoutBox) {
+                        lockoutBox.innerText = "You can now try logging in again.";
+                        lockoutBox.style.backgroundColor = "#1d4d25";
+                        lockoutBox.style.color = "#a3e6b1";
+                    }
+                }
+            }, 1000);
+        }
+    </script>
+</body>
+</html>
